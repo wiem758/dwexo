@@ -1,3 +1,10 @@
+# Angular cache
+.angular/
+**/.angular/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment
 .env
-node_modules/
-**/node_modules/
