@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -44,6 +45,15 @@ class Settings(BaseSettings):
     # =========================================================
 
     HTTP_TIMEOUT: float = 30.0
+
+
+    # =========================================================
+    # SUPPLIER INVOICE RISK CONTROLS (JSON environment override)
+    # =========================================================
+
+    FRAUD_RISK_CONFIGURATION: dict[str, int | float] = Field(
+        default_factory=dict,
+    )
 
 
     # =========================================================

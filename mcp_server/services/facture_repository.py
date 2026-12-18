@@ -1,12 +1,14 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import (
+    and_,
     DateTime,
     desc,
     func,
     Integer,
     JSON,
     Numeric,
+    or_,
     String,
     UniqueConstraint,
     select,
@@ -91,6 +93,54 @@ class FactureRepository:
             )
             .order_by(desc(FactureEnregistree.date_creation))
             .limit(limite)
+        )
+        factures = (await db.execute(requete)).scalars().all()
+        return [self._resume(facture) for facture in factures]
+
+    async def compter_historique_fournisseur(
+        self,
+        db: AsyncSession,
+        fournisseur: str,
+    ) -> int:
+        requete = select(func.count()).select_from(FactureEnregistree).where(
+            func.lower(FactureEnregistree.fournisseur)
+            == fournisseur.casefold().lower()
+        )
+        return (await db.execute(requete)).scalar_one()
+
+    async def lister_sur_periode(
+        self,
+        db: AsyncSession,
+        date_debut: date,
+        date_fin: date,
+    ) -> list[dict]:
+        date_facture = FactureEnregistree.donnees_ocr["date_facture"].as_string()
+        debut_datetime = datetime.combine(
+            date_debut,
+            datetime.min.time(),
+            tzinfo=timezone.utc,
+        )
+        fin_datetime = datetime.combine(
+            date_fin + timedelta(days=1),
+            datetime.min.time(),
+            tzinfo=timezone.utc,
+        )
+        requete = (
+            select(FactureEnregistree)
+            .where(
+                or_(
+                    and_(
+                        date_facture >= date_debut.isoformat(),
+                        date_facture <= date_fin.isoformat(),
+                    ),
+                    and_(
+                        or_(date_facture.is_(None), date_facture == ""),
+                        FactureEnregistree.date_creation >= debut_datetime,
+                        FactureEnregistree.date_creation < fin_datetime,
+                    ),
+                )
+            )
+            .order_by(desc(FactureEnregistree.date_creation))
         )
         factures = (await db.execute(requete)).scalars().all()
         return [self._resume(facture) for facture in factures]
